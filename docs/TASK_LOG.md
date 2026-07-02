@@ -112,3 +112,15 @@
 - 当前状态：
   - 当前分支仍为 `codex/fix-skillspector-security`，跟踪 `upstream/develop`。
   - 待提交改动仍在工作区，后续需要分批 stage、commit 并 push 到用户 fork。
+
+## 2026-07-02 23:54:26 | sessionid: 019f18b8-60d5-7f92-ad2a-3a9f2eaa7c1d
+
+- 任务：完成 fork 工作流落地，将本地 text-to-cad 改动保存到用户 fork。
+- 完成：
+  - 在 `codex/fix-skillspector-security` 创建提交 `4dcc972 chore: save local text-to-cad updates`。
+  - 推送分支到 `origin/codex/fix-skillspector-security`，其中 `origin` 指向 `https://github.com/IIICARUSIII/text-to-cad-save.git`。
+  - 本地分支已设置为跟踪 `origin/codex/fix-skillspector-security`。
+- 远端：
+  - GitHub 返回 PR 创建地址：`https://github.com/IIICARUSIII/text-to-cad-save/pull/new/codex/fix-skillspector-security`。
+- 留存：
+  - `models/output/` 仍是未跟踪旧本地产物，未提交。
