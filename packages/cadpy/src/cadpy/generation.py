@@ -1085,7 +1085,7 @@ def _run_script_generator_inner(
     generated_scene: LoadedStepScene | None = None
     with logger.timed(f"load generator {spec.source_ref}"):
         module = _load_generator_module(spec.script_path)
-    generator = getattr(module, generator_name, None)
+    generator = _script_generator(module, generator_name)
     if not callable(generator):
         raise RuntimeError(f"{_display_path(spec.script_path)} does not define callable {generator_name}()")
     with logger.timed(f"run {generator_name} {spec.source_ref}"):
@@ -1140,6 +1140,15 @@ def _run_script_generator_inner(
             f"{_display_path(spec.script_path)} did not write {_display_path(spec.dxf_path)}"
         )
     return generated_scene if generator_name == "gen_step" else None
+
+
+def _script_generator(module: object, generator_name: str) -> object:
+    namespace = vars(module)
+    if generator_name == "gen_step":
+        return namespace.get("gen_step")
+    if generator_name == "gen_dxf":
+        return namespace.get("gen_dxf")
+    raise RuntimeError(f"Unsupported generator: {generator_name}")
 
 
 def _is_git_lfs_pointer(step_path: Path) -> bool:

@@ -11,6 +11,7 @@ add_repo_path("viewer/moveit2_server")
 
 from moveit2_server.moveit_py import (
     MoveItPyAdapter,
+    _joint_state_seed_command,
     _joint_state_seed,
     _native_start_joint_values,
     _robot_description_for_moveit,
@@ -112,6 +113,12 @@ class MoveItPyAdapterHelperTests(unittest.TestCase):
             self.assertEqual(names, ["shoulder", "slide"])
             self.assertAlmostEqual(positions[0], 1.5707963267948966)
             self.assertEqual(positions[1], 0.25)
+
+    def test_joint_state_seed_command_rejects_invalid_timing(self) -> None:
+        with self.assertRaisesRegex(ValueError, "duration"):
+            _joint_state_seed_command(["shoulder"], [0.0], duration_sec=0.0, rate_hz=30.0)
+        with self.assertRaisesRegex(ValueError, "rate"):
+            _joint_state_seed_command(["shoulder"], [0.0], duration_sec=1.0, rate_hz=0.0)
 
     def test_legacy_start_joint_values_only_convert_angular_joints(self) -> None:
         with tempfile.TemporaryDirectory() as tempdir:

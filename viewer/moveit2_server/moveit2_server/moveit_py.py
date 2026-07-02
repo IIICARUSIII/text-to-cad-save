@@ -247,6 +247,32 @@ def _joint_state_seed(request: Any) -> tuple[list[str], list[float]]:
     return names, positions
 
 
+def _joint_state_seed_command(
+    names: list[str],
+    positions: list[float],
+    *,
+    duration_sec: float,
+    rate_hz: float,
+) -> list[str]:
+    if duration_sec <= 0.0:
+        raise ValueError("Joint state seed duration must be greater than 0.")
+    if rate_hz <= 0.0:
+        raise ValueError("Joint state seed rate must be greater than 0.")
+    return [
+        sys.executable,
+        "-m",
+        "moveit2_server.joint_state_seed",
+        "--names",
+        json.dumps(names),
+        "--positions",
+        json.dumps(positions),
+        "--duration",
+        str(duration_sec),
+        "--rate",
+        str(rate_hz),
+    ]
+
+
 class _JointStateSeeder:
     def __init__(self, request: Any, *, duration_sec: float = 8.0, rate_hz: float = 30.0) -> None:
         self._request = request
@@ -259,20 +285,16 @@ class _JointStateSeeder:
         if not names:
             return
         self._process = subprocess.Popen(
-            [
-                sys.executable,
-                "-m",
-                "moveit2_server.joint_state_seed",
-                "--names",
-                json.dumps(names),
-                "--positions",
-                json.dumps(positions),
-                "--duration",
-                str(self._duration_sec),
-                "--rate",
-                str(self._rate_hz),
-            ],
+            _joint_state_seed_command(
+                names,
+                positions,
+                duration_sec=self._duration_sec,
+                rate_hz=self._rate_hz,
+            ),
+            stdin=subprocess.DEVNULL,
             stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            close_fds=True,
         )
 
     def stop(self) -> None:

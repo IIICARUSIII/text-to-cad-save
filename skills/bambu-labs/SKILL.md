@@ -1,6 +1,13 @@
 ---
 name: bambu-labs
 description: Dry-run, upload, and cautiously initiate local Bambu Lab print jobs from validated plain `.gcode`, using Bambu LAN FTPS/MQTT handoffs.
+permissions:
+  - file_read
+  - file_write
+  - filesystem
+  - network
+  - env
+  - shell
 ---
 
 # Bambu Labs

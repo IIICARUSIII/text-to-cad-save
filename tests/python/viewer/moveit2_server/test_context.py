@@ -14,7 +14,7 @@ add_repo_path("viewer/moveit2_server")
 
 from moveit2_server.context import build_moveit2_context
 from moveit2_server.protocol import MotionProtocolError
-from moveit2_server.server import handle_message
+from moveit2_server.server import _check_import, handle_message
 
 
 def write_file(path: Path, text: str) -> None:
@@ -248,6 +248,10 @@ class MoveIt2ContextTests(unittest.TestCase):
             payload = json.loads(response)
             self.assertTrue(payload["ok"])
             self.assertEqual(payload["result"]["jointValuesByNameDeg"]["shoulder"], 11)
+
+    def test_check_import_rejects_unapproved_attribute_path(self) -> None:
+        with self.assertRaisesRegex(ValueError, "Unsupported import attribute path"):
+            _check_import("json", "__dict__")
 
     def test_rejects_traversal(self) -> None:
         with tempfile.TemporaryDirectory() as tempdir:

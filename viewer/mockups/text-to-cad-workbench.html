@@ -1,0 +1,1027 @@
+<!doctype html>
+<!--
+Assumptions:
+- This is a static high-fidelity mockup only; no backend, no Codex call, no file generation.
+- The target user wants a local engineering workbench, not a marketing landing page.
+- The first useful screen should combine prompt input, task history, preview, and validation state.
+- Generated assets are honest placeholders; real STEP/GLB preview will be wired later through CAD Viewer.
+-->
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Text to CAD 工作台静态原型</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: oklch(0.975 0.006 116);
+      --panel: oklch(0.995 0.002 110);
+      --panel-2: oklch(0.945 0.011 112);
+      --ink: oklch(0.205 0.025 248);
+      --muted: oklch(0.49 0.028 248);
+      --line: oklch(0.86 0.012 242);
+      --line-strong: oklch(0.74 0.019 242);
+      --teal: oklch(0.58 0.11 184);
+      --green: oklch(0.57 0.13 143);
+      --amber: oklch(0.72 0.15 78);
+      --red: oklch(0.58 0.16 28);
+      --steel: oklch(0.38 0.04 250);
+      --shadow: 0 18px 48px color-mix(in oklch, var(--ink) 14%, transparent);
+      --radius: 8px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        linear-gradient(90deg, color-mix(in oklch, var(--line) 24%, transparent) 1px, transparent 1px),
+        linear-gradient(0deg, color-mix(in oklch, var(--line) 20%, transparent) 1px, transparent 1px),
+        var(--paper);
+      background-size: 36px 36px;
+      color: var(--ink);
+      font-family: "Microsoft YaHei UI", "Noto Sans CJK SC", "PingFang SC", sans-serif;
+      letter-spacing: 0;
+    }
+
+    button,
+    textarea,
+    input {
+      font: inherit;
+    }
+
+    .app {
+      min-height: 100vh;
+      display: grid;
+      grid-template-rows: 58px minmax(0, 1fr);
+    }
+
+    .topbar {
+      display: grid;
+      grid-template-columns: minmax(240px, 0.9fr) minmax(280px, 1fr) auto;
+      align-items: center;
+      gap: 18px;
+      padding: 0 22px;
+      border-bottom: 1px solid var(--line);
+      background: color-mix(in oklch, var(--panel) 88%, transparent);
+      backdrop-filter: blur(16px);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      min-width: 0;
+      gap: 12px;
+    }
+
+    .mark {
+      width: 32px;
+      height: 32px;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--line-strong);
+      border-radius: 7px;
+      background: var(--ink);
+      color: white;
+      font-family: "Cascadia Mono", "JetBrains Mono", monospace;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .brand-text {
+      min-width: 0;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-family: Bahnschrift, "Arial Narrow", "Microsoft YaHei UI", sans-serif;
+      font-size: 17px;
+      line-height: 1.1;
+      font-weight: 700;
+      text-wrap: balance;
+    }
+
+    .brand-subtitle {
+      margin-top: 3px;
+      color: var(--muted);
+      font-size: 12px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .path-pill {
+      min-width: 0;
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: color-mix(in oklch, var(--panel) 72%, var(--paper));
+      color: var(--muted);
+      font-family: "Cascadia Mono", "JetBrains Mono", monospace;
+      font-size: 12px;
+    }
+
+    .path-pill span {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .status-strip {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      justify-self: end;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 0 4px color-mix(in oklch, var(--green) 18%, transparent);
+    }
+
+    .workspace {
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 260px minmax(420px, 1.12fr) minmax(360px, 0.88fr);
+    }
+
+    .sidebar,
+    .composer,
+    .review {
+      min-height: 0;
+      border-right: 1px solid var(--line);
+      background: color-mix(in oklch, var(--panel) 82%, transparent);
+    }
+
+    .review {
+      border-right: 0;
+      background: color-mix(in oklch, var(--paper) 72%, white);
+    }
+
+    .pane-head {
+      height: 54px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 0 18px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .pane-title {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--steel);
+    }
+
+    .icon-button,
+    .text-button {
+      min-height: 36px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--panel);
+      color: var(--ink);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: default;
+    }
+
+    .icon-button {
+      width: 36px;
+      padding: 0;
+    }
+
+    .text-button {
+      padding: 0 12px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .primary-button {
+      min-height: 40px;
+      padding: 0 16px;
+      border: 1px solid color-mix(in oklch, var(--teal) 55%, black);
+      border-radius: 6px;
+      background: var(--ink);
+      color: white;
+      font-size: 13px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      box-shadow: 0 10px 20px color-mix(in oklch, var(--ink) 16%, transparent);
+      cursor: default;
+    }
+
+    .svg-icon {
+      width: 16px;
+      height: 16px;
+      flex: 0 0 auto;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .task-list {
+      padding: 14px;
+      display: grid;
+      gap: 8px;
+    }
+
+    .task-row {
+      display: grid;
+      grid-template-columns: 10px minmax(0, 1fr);
+      gap: 10px;
+      align-items: start;
+      padding: 11px 10px;
+      border: 1px solid transparent;
+      border-radius: 7px;
+      color: var(--muted);
+    }
+
+    .task-row.active {
+      border-color: color-mix(in oklch, var(--teal) 36%, var(--line));
+      background: color-mix(in oklch, var(--teal) 7%, white);
+      color: var(--ink);
+    }
+
+    .task-state {
+      width: 9px;
+      height: 9px;
+      margin-top: 5px;
+      border-radius: 50%;
+      background: var(--line-strong);
+    }
+
+    .task-row.active .task-state {
+      background: var(--teal);
+    }
+
+    .task-row.warning .task-state {
+      background: var(--amber);
+    }
+
+    .task-row.done .task-state {
+      background: var(--green);
+    }
+
+    .task-name {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.35;
+      overflow-wrap: anywhere;
+    }
+
+    .task-meta {
+      margin-top: 5px;
+      font-size: 11px;
+      line-height: 1.45;
+      color: var(--muted);
+    }
+
+    .composer-body {
+      min-height: 0;
+      height: calc(100vh - 112px);
+      display: grid;
+      grid-template-rows: minmax(228px, auto) auto minmax(160px, 1fr);
+      padding: 18px;
+      gap: 16px;
+      overflow: auto;
+    }
+
+    .prompt-shell {
+      display: grid;
+      grid-template-rows: auto minmax(140px, 1fr) auto;
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius);
+      background: var(--panel);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .prompt-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 13px 14px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .route-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--steel);
+      font-family: "Cascadia Mono", "JetBrains Mono", monospace;
+      font-size: 12px;
+    }
+
+    .route-badge::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--teal);
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 160px;
+      resize: none;
+      border: 0;
+      outline: 0;
+      padding: 18px;
+      background: transparent;
+      color: var(--ink);
+      font-size: 19px;
+      line-height: 1.68;
+      text-wrap: pretty;
+    }
+
+    .prompt-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 13px 14px;
+      border-top: 1px solid var(--line);
+      background: color-mix(in oklch, var(--panel-2) 36%, white);
+    }
+
+    .format-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .chip {
+      min-height: 28px;
+      padding: 0 9px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--muted);
+      background: white;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .chip.selected {
+      color: var(--ink);
+      border-color: color-mix(in oklch, var(--teal) 45%, var(--line));
+      background: color-mix(in oklch, var(--teal) 8%, white);
+    }
+
+    .section-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .plain-panel {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: color-mix(in oklch, white 78%, var(--panel-2));
+      padding: 14px;
+    }
+
+    .plain-panel h3 {
+      margin: 0 0 12px;
+      color: var(--steel);
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .field-line,
+    .check-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      min-height: 34px;
+      border-top: 1px solid color-mix(in oklch, var(--line) 70%, transparent);
+      font-size: 13px;
+    }
+
+    .field-line:first-of-type,
+    .check-line:first-of-type {
+      border-top: 0;
+    }
+
+    .field-line strong,
+    .check-line strong {
+      font-family: "Cascadia Mono", "JetBrains Mono", monospace;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    .check-line span {
+      color: var(--muted);
+    }
+
+    .timeline {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: color-mix(in oklch, var(--ink) 3%, white);
+      padding: 16px;
+      display: grid;
+      gap: 14px;
+    }
+
+    .step {
+      display: grid;
+      grid-template-columns: 22px minmax(0, 1fr) auto;
+      gap: 10px;
+      align-items: start;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .step-index {
+      width: 22px;
+      height: 22px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      color: var(--steel);
+      font-family: "Cascadia Mono", "JetBrains Mono", monospace;
+      font-size: 11px;
+    }
+
+    .step.current .step-index {
+      background: var(--teal);
+      border-color: var(--teal);
+      color: white;
+    }
+
+    .step strong {
+      display: block;
+      margin-bottom: 3px;
+      color: var(--ink);
+      font-size: 13px;
+    }
+
+    .step-tag {
+      min-width: 64px;
+      text-align: right;
+      font-family: "Cascadia Mono", "JetBrains Mono", monospace;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .review-body {
+      height: calc(100vh - 112px);
+      min-height: 0;
+      padding: 18px;
+      display: grid;
+      grid-template-rows: minmax(300px, 1fr) auto auto;
+      gap: 14px;
+      overflow: auto;
+    }
+
+    .viewer-frame {
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius);
+      background:
+        radial-gradient(circle at 46% 38%, color-mix(in oklch, var(--teal) 10%, transparent), transparent 32%),
+        linear-gradient(180deg, oklch(0.985 0.006 116), oklch(0.925 0.01 242));
+      display: grid;
+      grid-template-rows: 38px minmax(0, 1fr) 42px;
+      min-height: 330px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+
+    .viewer-chrome,
+    .viewer-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 0 12px;
+      border-bottom: 1px solid var(--line);
+      color: var(--muted);
+      font-family: "Cascadia Mono", "JetBrains Mono", monospace;
+      font-size: 11px;
+      background: color-mix(in oklch, white 78%, transparent);
+    }
+
+    .viewer-footer {
+      border-top: 1px solid var(--line);
+      border-bottom: 0;
+    }
+
+    .canvas-wrap {
+      position: relative;
+      min-height: 0;
+    }
+
+    #cadPreview {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .axis-key {
+      position: absolute;
+      left: 14px;
+      bottom: 14px;
+      display: grid;
+      gap: 4px;
+      padding: 8px;
+      border: 1px solid color-mix(in oklch, var(--line) 72%, transparent);
+      background: color-mix(in oklch, white 70%, transparent);
+      border-radius: 6px;
+      font-family: "Cascadia Mono", "JetBrains Mono", monospace;
+      font-size: 10px;
+      color: var(--muted);
+    }
+
+    .file-list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .file-row {
+      display: grid;
+      grid-template-columns: 42px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 10px;
+      min-height: 50px;
+      padding: 9px 10px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: var(--panel);
+    }
+
+    .file-type {
+      height: 30px;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      font-family: "Cascadia Mono", "JetBrains Mono", monospace;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--steel);
+      background: color-mix(in oklch, var(--panel-2) 50%, white);
+    }
+
+    .file-name {
+      min-width: 0;
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 700;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+
+    .file-sub {
+      margin-top: 3px;
+      color: var(--muted);
+      font-family: "Cascadia Mono", "JetBrains Mono", monospace;
+      font-size: 11px;
+    }
+
+    .validation {
+      display: grid;
+      gap: 8px;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: color-mix(in oklch, var(--green) 5%, white);
+    }
+
+    .validation h3 {
+      margin: 0;
+      font-size: 13px;
+      color: var(--ink);
+    }
+
+    .metric-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .metric {
+      min-height: 66px;
+      padding: 10px;
+      border: 1px solid color-mix(in oklch, var(--green) 26%, var(--line));
+      border-radius: 6px;
+      background: white;
+    }
+
+    .metric strong {
+      display: block;
+      font-family: "Cascadia Mono", "JetBrains Mono", monospace;
+      font-size: 14px;
+      color: var(--ink);
+    }
+
+    .metric span {
+      display: block;
+      margin-top: 5px;
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+
+    @media (max-width: 1180px) {
+      .workspace {
+        grid-template-columns: 220px minmax(380px, 1fr);
+      }
+
+      .review {
+        display: none;
+      }
+
+      .topbar {
+        grid-template-columns: minmax(220px, 1fr) minmax(220px, 1fr);
+      }
+
+      .status-strip {
+        display: none;
+      }
+    }
+
+    @media (max-width: 760px) {
+      .topbar {
+        height: auto;
+        grid-template-columns: 1fr;
+        padding: 12px;
+      }
+
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+
+      .sidebar {
+        display: none;
+      }
+
+      .composer-body {
+        height: auto;
+      }
+
+      .section-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="mark">TC</div>
+        <div class="brand-text">
+          <h1 class="brand-title">Text to CAD 工作台</h1>
+          <div class="brand-subtitle">本地自然语言建模入口</div>
+        </div>
+      </div>
+
+      <div class="path-pill" aria-label="模型目录">
+        <svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 6.5h6l2 2h10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+          <path d="M3 8.5h18"></path>
+        </svg>
+        <span>G:\codex\text-to-cad\models</span>
+        <button class="icon-button" title="切换目录" aria-label="切换目录">
+          <svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M8 7h9"></path><path d="M13 3l4 4-4 4"></path>
+            <path d="M16 17H7"></path><path d="M11 13l-4 4 4 4"></path>
+          </svg>
+        </button>
+      </div>
+
+      <div class="status-strip">
+        <span class="live-dot"></span>
+        <span>本地预览 · 静态样子</span>
+      </div>
+    </header>
+
+    <section class="workspace">
+      <aside class="sidebar">
+        <div class="pane-head">
+          <h2 class="pane-title">任务</h2>
+          <button class="icon-button" title="新建任务" aria-label="新建任务">
+            <svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 5v14"></path><path d="M5 12h14"></path>
+            </svg>
+          </button>
+        </div>
+
+        <div class="task-list">
+          <article class="task-row active">
+            <span class="task-state"></span>
+            <div>
+              <p class="task-name">L 形步进电机支架</p>
+              <div class="task-meta">STEP · GLB · 尺寸验证</div>
+            </div>
+          </article>
+          <article class="task-row done">
+            <span class="task-state"></span>
+            <div>
+              <p class="task-name">80×50×8 安装板</p>
+              <div class="task-meta">四角 M5 · 已生成</div>
+            </div>
+          </article>
+          <article class="task-row warning">
+            <span class="task-state"></span>
+            <div>
+              <p class="task-name">DIN 导轨夹块</p>
+              <div class="task-meta">等待补充卡扣尺寸</div>
+            </div>
+          </article>
+          <article class="task-row">
+            <span class="task-state"></span>
+            <div>
+              <p class="task-name">传感器外壳概念</p>
+              <div class="task-meta">草稿 · 未导出</div>
+            </div>
+          </article>
+        </div>
+      </aside>
+
+      <section class="composer">
+        <div class="pane-head">
+          <h2 class="pane-title">生成请求</h2>
+          <button class="text-button">
+            <svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 6h16"></path><path d="M4 12h10"></path><path d="M4 18h7"></path>
+            </svg>
+            模板
+          </button>
+        </div>
+
+        <div class="composer-body">
+          <div class="prompt-shell">
+            <div class="prompt-top">
+              <span class="route-badge">$text-to-cad → $cad → $cad-viewer</span>
+              <span class="chip selected">STEP-first</span>
+            </div>
+            <textarea spellcheck="false">生成一个 L 形步进电机安装支架：底板 80x50x8mm，竖板 80x45x8mm，底板四角 M5 通孔，竖板中心 22mm 圆孔，周围 31x31mm 四个 M3 孔，内角 R6 加强，外边倒角 1mm，导出 STEP 和 GLB。</textarea>
+            <div class="prompt-bottom">
+              <div class="format-group" aria-label="输出格式">
+                <span class="chip selected">STEP</span>
+                <span class="chip selected">GLB</span>
+                <span class="chip">STL</span>
+                <span class="chip">DXF</span>
+              </div>
+              <button class="primary-button">
+                <svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M5 12h14"></path><path d="M13 6l6 6-6 6"></path>
+                </svg>
+                生成模型
+              </button>
+            </div>
+          </div>
+
+          <div class="section-grid">
+            <section class="plain-panel">
+              <h3>约束</h3>
+              <div class="field-line"><span>单位</span><strong>mm</strong></div>
+              <div class="field-line"><span>输出目录</span><strong>models/generated</strong></div>
+              <div class="field-line"><span>安全边界</span><strong>仅本项目</strong></div>
+              <div class="field-line"><span>实时硬件</span><strong>禁用</strong></div>
+            </section>
+
+            <section class="plain-panel">
+              <h3>路由</h3>
+              <div class="check-line"><span>识别为 3D CAD</span><strong>$cad</strong></div>
+              <div class="check-line"><span>需要预览</span><strong>$cad-viewer</strong></div>
+              <div class="check-line"><span>需要切片</span><strong>未选择</strong></div>
+              <div class="check-line"><span>需要打印机</span><strong>未选择</strong></div>
+            </section>
+          </div>
+
+          <section class="timeline" aria-label="任务状态">
+            <div class="step">
+              <span class="step-index">1</span>
+              <div><strong>解析需求</strong>抽取尺寸、孔位、输出格式和默认假设。</div>
+              <span class="step-tag">done</span>
+            </div>
+            <div class="step current">
+              <span class="step-index">2</span>
+              <div><strong>生成 CAD 源文件</strong>写入参数化 build123d 源码，STEP 是主产物。</div>
+              <span class="step-tag">active</span>
+            </div>
+            <div class="step">
+              <span class="step-index">3</span>
+              <div><strong>几何验证</strong>检查包围盒、孔径、孔位、导出 sidecar。</div>
+              <span class="step-tag">queued</span>
+            </div>
+            <div class="step">
+              <span class="step-index">4</span>
+              <div><strong>打开预览</strong>把 STEP 文件交给 CAD Viewer。</div>
+              <span class="step-tag">queued</span>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <aside class="review">
+        <div class="pane-head">
+          <h2 class="pane-title">预览</h2>
+          <button class="text-button">
+            <svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 12s3-6 8-6 8 6 8 6-3 6-8 6-8-6-8-6z"></path>
+              <circle cx="12" cy="12" r="2.5"></circle>
+            </svg>
+            CAD Viewer
+          </button>
+        </div>
+
+        <div class="review-body">
+          <section class="viewer-frame">
+            <div class="viewer-chrome">
+              <span>l_stepper_motor_mount.step</span>
+              <span>#o1 · solid</span>
+            </div>
+            <div class="canvas-wrap">
+              <canvas id="cadPreview" width="760" height="520" aria-label="CAD 预览占位"></canvas>
+              <div class="axis-key">
+                <span>X 80</span>
+                <span>Y 58</span>
+                <span>Z 53</span>
+              </div>
+            </div>
+            <div class="viewer-footer">
+              <span>selection ready</span>
+              <span>bbox 80 × 58 × 53</span>
+            </div>
+          </section>
+
+          <section class="file-list" aria-label="生成文件">
+            <div class="file-row">
+              <div class="file-type">STEP</div>
+              <div>
+                <div class="file-name">l_stepper_motor_mount.step</div>
+                <div class="file-sub">primary CAD artifact</div>
+              </div>
+              <button class="icon-button" title="打开" aria-label="打开 STEP">
+                <svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M7 17L17 7"></path><path d="M9 7h8v8"></path>
+                </svg>
+              </button>
+            </div>
+            <div class="file-row">
+              <div class="file-type">GLB</div>
+              <div>
+                <div class="file-name">l_stepper_motor_mount.glb</div>
+                <div class="file-sub">native sidecar preview</div>
+              </div>
+              <button class="icon-button" title="打开" aria-label="打开 GLB">
+                <svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M7 17L17 7"></path><path d="M9 7h8v8"></path>
+                </svg>
+              </button>
+            </div>
+          </section>
+
+          <section class="validation">
+            <h3>验证摘要</h3>
+            <div class="metric-grid">
+              <div class="metric"><strong>4</strong><span>M5 底板孔</span></div>
+              <div class="metric"><strong>4</strong><span>M3 竖板孔</span></div>
+              <div class="metric"><strong>R6</strong><span>内角加强</span></div>
+            </div>
+          </section>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <script>
+    const canvas = document.getElementById("cadPreview");
+    const ctx = canvas.getContext("2d");
+
+    function project(x, y, z) {
+      const scale = 4.1;
+      const originX = canvas.width * 0.5;
+      const originY = canvas.height * 0.58;
+      return [
+        originX + (x - y) * scale * 0.72,
+        originY + (x + y) * scale * 0.25 - z * scale * 0.88,
+      ];
+    }
+
+    function poly(points, fill, stroke) {
+      ctx.beginPath();
+      points.forEach(([x, y, z], index) => {
+        const [px, py] = project(x, y, z);
+        if (index === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      });
+      ctx.closePath();
+      ctx.fillStyle = fill;
+      ctx.fill();
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+    }
+
+    function circleHole(x, y, z, r, axis) {
+      const [px, py] = project(x, y, z);
+      ctx.save();
+      ctx.translate(px, py);
+      if (axis === "z") {
+        ctx.scale(1.05, 0.42);
+      } else {
+        ctx.scale(1.05, 1.3);
+      }
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(255,255,255,0.9)";
+      ctx.fill();
+      ctx.strokeStyle = "rgba(35, 50, 62, 0.55)";
+      ctx.lineWidth = 1.3;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawPreview() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      ctx.strokeStyle = "rgba(36, 54, 70, 0.08)";
+      ctx.lineWidth = 1;
+      for (let i = -9; i <= 9; i += 1) {
+        const a = project(-70, i * 8, 0);
+        const b = project(70, i * 8, 0);
+        ctx.beginPath();
+        ctx.moveTo(a[0], a[1]);
+        ctx.lineTo(b[0], b[1]);
+        ctx.stroke();
+        const c = project(i * 8, -50, 0);
+        const d = project(i * 8, 55, 0);
+        ctx.beginPath();
+        ctx.moveTo(c[0], c[1]);
+        ctx.lineTo(d[0], d[1]);
+        ctx.stroke();
+      }
+
+      const top = "oklch(0.82 0.02 230)";
+      const side = "oklch(0.68 0.035 230)";
+      const dark = "oklch(0.52 0.04 235)";
+      const edge = "rgba(36, 50, 64, 0.6)";
+
+      poly([[-40, -25, 0], [40, -25, 0], [40, 25, 0], [-40, 25, 0]], dark, edge);
+      poly([[-40, -25, 8], [40, -25, 8], [40, 25, 8], [-40, 25, 8]], top, edge);
+      poly([[40, -25, 0], [40, 25, 0], [40, 25, 8], [40, -25, 8]], side, edge);
+      poly([[-40, 25, 0], [40, 25, 0], [40, 25, 8], [-40, 25, 8]], "oklch(0.60 0.035 230)", edge);
+
+      poly([[-40, 25, 8], [40, 25, 8], [40, 33, 8], [-40, 33, 8]], dark, edge);
+      poly([[-40, 33, 8], [40, 33, 8], [40, 33, 53], [-40, 33, 53]], top, edge);
+      poly([[-40, 25, 8], [40, 25, 8], [40, 25, 53], [-40, 25, 53]], "oklch(0.73 0.025 226)", edge);
+      poly([[40, 25, 8], [40, 33, 8], [40, 33, 53], [40, 25, 53]], side, edge);
+
+      poly([[-40, 21, 8], [40, 21, 8], [40, 25, 14], [-40, 25, 14]], "oklch(0.74 0.055 178)", edge);
+
+      [[-32, -17], [-32, 17], [32, -17], [32, 17]].forEach(([x, y]) => {
+        circleHole(x, y, 8.2, 8.4, "z");
+      });
+
+      circleHole(0, 33.3, 30.5, 26, "y");
+      [[-15.5, 15], [-15.5, 46], [15.5, 15], [15.5, 46]].forEach(([x, z]) => {
+        circleHole(x, 33.6, z, 6.4, "y");
+      });
+
+      ctx.font = "12px Cascadia Mono, monospace";
+      ctx.fillStyle = "rgba(35, 50, 62, 0.72)";
+      ctx.fillText("STEP preview placeholder", 24, 34);
+    }
+
+    drawPreview();
+  </script>
+</body>
+</html>

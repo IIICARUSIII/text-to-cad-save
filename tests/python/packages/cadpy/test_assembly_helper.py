@@ -5,7 +5,7 @@ import types
 import unittest
 from contextlib import contextmanager
 
-from cadpy.assembly import AssemblyHelper, MateTarget, label_shape, label_text, target
+from cadpy.assembly import AssemblyHelper, MateTarget, add_joint_frame, label_shape, label_text, target
 from cadpy.step_export import _collect_assembly_mates
 
 
@@ -197,6 +197,11 @@ class AssemblyHelperTests(unittest.TestCase):
         joint = frame.joints["hinge_axis"]
         self.assertIsNone(joint.location)
         self.assertEqual({"axis": "Axis.Z", "angular_range": (-90, 90)}, joint.options)
+
+    def test_add_joint_frame_rejects_unknown_joint_type_before_lookup(self) -> None:
+        with fake_build123d():
+            with self.assertRaisesRegex(ValueError, "Unsupported joint type"):
+                add_joint_frame(FakePart(), "bad", joint_type="__dict__")
 
     def test_offset_target_creates_temporary_native_joint(self) -> None:
         with fake_build123d():

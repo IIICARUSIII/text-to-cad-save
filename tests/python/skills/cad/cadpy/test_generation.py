@@ -366,6 +366,19 @@ class CadGenerationTests(unittest.TestCase):
 
         self.assertEqual(1, len(specs))
 
+    def test_generated_part_discovery_reads_utf8_generator_source(self) -> None:
+        script_path = self.temp_root / "utf8_generator.py"
+        script_path.write_text(
+            "# UTF-8 marker: —\n"
+            "def gen_step():\n"
+            "    return {'shape': object()}\n",
+            encoding="utf-8",
+        )
+
+        spec = next(spec for spec in cad_generation.list_entry_specs() if spec.source_path == script_path)
+
+        self.assertEqual(self._cad_ref("utf8_generator"), spec.cad_ref)
+
     def test_python_source_hash_uses_generator_file_contents(self) -> None:
         script_path = self.temp_root / "uses_helper.py"
         helper_path = self.temp_root / "helper.py"
@@ -1527,6 +1540,47 @@ class CadGenerationTests(unittest.TestCase):
         specs = cad_generation.list_entry_specs()
 
         self.assertFalse(any(spec.source_path == script_path for spec in specs))
+
+    def test_run_script_generator_missing_entrypoint_does_not_invoke_module_getattr(self) -> None:
+        script_path = self.temp_root / "dynamic_getattr.py"
+        script_path.write_text(
+            "\n".join(
+                [
+                    "def __getattr__(name):",
+                    "    raise RuntimeError('dynamic attr touched')",
+                    "",
+                ]
+            ),
+            encoding="utf-8",
+        )
+        metadata = cad_generation.GeneratorMetadata(
+            script_path=script_path,
+            kind="part",
+            display_name=None,
+            generator_names=("gen_step",),
+            has_gen_step=True,
+            has_gen_dxf=False,
+            has_gen_urdf=False,
+            has_gen_sdf=False,
+            stl=None,
+            three_mf=None,
+            mesh_tolerance=None,
+            mesh_angular_tolerance=None,
+        )
+        spec = cad_generation.EntrySpec(
+            source_ref=self._cad_ref("dynamic_getattr.py"),
+            cad_ref=self._cad_ref("dynamic_getattr"),
+            kind="part",
+            source_path=script_path,
+            display_name="dynamic_getattr",
+            source="generated",
+            step_path=script_path.with_suffix(".step"),
+            script_path=script_path,
+            generator_metadata=metadata,
+        )
+
+        with self.assertRaisesRegex(RuntimeError, "does not define callable gen_step"):
+            cad_generation.run_script_generator(spec, "gen_step")
 
     def test_generated_part_ignores_mesh_settings_from_envelope_metadata(self) -> None:
         self._generator_script(

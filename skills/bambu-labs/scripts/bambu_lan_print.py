@@ -26,7 +26,7 @@ import time
 import zipfile
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Any, Union
+from typing import Any, Sequence, Union
 
 
 BAMBU_USERNAME = "bblp"
@@ -198,14 +198,14 @@ def apply_printer_config(args: argparse.Namespace) -> None:
         return
     data = load_config(config_path_from_args(args))
     entry = printer_entry(data, printer_id)
-    for attr, key in (
-        ("host", "host"),
-        ("access_code", "access_code"),
-        ("serial", "serial"),
-        ("model", "model"),
-    ):
-        if hasattr(args, attr) and not getattr(args, attr, "") and entry.get(key):
-            setattr(args, attr, str(entry[key]))
+    if hasattr(args, "host") and not getattr(args, "host", "") and entry.get("host"):
+        args.host = str(entry["host"])
+    if hasattr(args, "access_code") and not getattr(args, "access_code", "") and entry.get("access_code"):
+        args.access_code = str(entry["access_code"])
+    if hasattr(args, "serial") and not getattr(args, "serial", "") and entry.get("serial"):
+        args.serial = str(entry["serial"])
+    if hasattr(args, "model") and not getattr(args, "model", "") and entry.get("model"):
+        args.model = str(entry["model"])
 
 
 def cache_printer_serial(args: argparse.Namespace, serial: str) -> None:
@@ -576,9 +576,25 @@ def build_bambox_validate_command(*, project_path: Path, bambox_bin: str | None 
     ]
 
 
+def validate_command_argv(command: Sequence[object]) -> list[str]:
+    if isinstance(command, (str, bytes)) or not command:
+        raise BambuPrintError("Invalid command: expected a non-empty argument list.")
+    safe_command: list[str] = []
+    for index, argument in enumerate(command):
+        if not isinstance(argument, str):
+            raise BambuPrintError(f"Invalid command: argument {index} must be a string.")
+        if "\0" in argument:
+            raise BambuPrintError(f"Invalid command: argument {index} contains a NUL byte.")
+        if index == 0 and not argument.strip():
+            raise BambuPrintError("Invalid command: executable cannot be empty.")
+        safe_command.append(argument)
+    return safe_command
+
+
 def run_checked_command(command: list[str], label: str) -> dict[str, Any]:
-    result = subprocess.run(command, check=False, capture_output=True, text=True)
-    payload: dict[str, Any] = {"command": command, "returncode": result.returncode}
+    safe_command = validate_command_argv(command)
+    result = subprocess.run(safe_command, check=False, capture_output=True, text=True)
+    payload: dict[str, Any] = {"command": safe_command, "returncode": result.returncode}
     if result.stdout:
         payload["stdout_tail"] = tail_text(result.stdout)
     if result.stderr:

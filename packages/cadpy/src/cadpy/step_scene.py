@@ -964,10 +964,15 @@ def _load_occurrence_tree(
     reader = STEPCAFControl_Reader()
     reader.SetColorMode(True)
     reader.SetNameMode(True)
-    for mode_name in ("SetMatMode", "SetLayerMode", "SetSHUOMode"):
-        mode = getattr(reader, mode_name, None)
-        if callable(mode):
-            mode(True)
+    mode = getattr(reader, "SetMatMode", None)
+    if callable(mode):
+        mode(True)
+    mode = getattr(reader, "SetLayerMode", None)
+    if callable(mode):
+        mode(True)
+    mode = getattr(reader, "SetSHUOMode", None)
+    if callable(mode):
+        mode(True)
     read_status = reader.ReadFile(str(step_path))
     if int(read_status) != int(IFSelect_RetDone):
         return (*_load_fallback_occurrence_tree(step_path), None)

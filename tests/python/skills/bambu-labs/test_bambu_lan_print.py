@@ -249,6 +249,18 @@ class BambuLanPrintTests(unittest.TestCase):
             self.assertEqual(bambu.access_code_from_args(args), "12345678")
             self.assertEqual(plan["mqtt"]["topic"], "device/0309CA4C0901107/request")
 
+    def test_run_checked_command_rejects_invalid_argv_before_subprocess(self) -> None:
+        invalid_commands = [
+            [],
+            ["bambox", None],
+            ["bambox", "bad\0arg"],
+        ]
+        with mock.patch.object(bambu.subprocess, "run", side_effect=AssertionError("subprocess should not run")):
+            for command in invalid_commands:
+                with self.subTest(command=command):
+                    with self.assertRaisesRegex(bambu.BambuPrintError, "Invalid command"):
+                        bambu.run_checked_command(command, "bambox")
+
     def test_dry_run_send_plan_does_not_discover_serial_when_omitted(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

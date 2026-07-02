@@ -279,7 +279,18 @@ def add_axis_frame(part: Any, name: str, axis: Any, *, joint_type: str, **joint_
 
 def add_joint_frame(part: Any, name: str, *, joint_type: str, **joint_options: Any) -> MateTarget:
     build123d = _import_build123d()
-    joint_cls = getattr(build123d, joint_type)
+    if joint_type == "BallJoint":
+        joint_cls = build123d.BallJoint
+    elif joint_type == "CylindricalJoint":
+        joint_cls = build123d.CylindricalJoint
+    elif joint_type == "LinearJoint":
+        joint_cls = build123d.LinearJoint
+    elif joint_type == "RevoluteJoint":
+        joint_cls = build123d.RevoluteJoint
+    elif joint_type == "RigidJoint":
+        joint_cls = build123d.RigidJoint
+    else:
+        raise ValueError(f"Unsupported joint type: {joint_type}")
     label = mate_label(name)
     joint_cls(
         label=label,
@@ -364,8 +375,11 @@ def _location_payload(location: Any) -> dict[str, Any]:
     if orientation is not None:
         payload["orientation"] = orientation
     axes: dict[str, list[float]] = {}
-    for axis_name, payload_key in (("x_axis", "x"), ("y_axis", "y"), ("z_axis", "z")):
-        axis = getattr(location, axis_name, None)
+    for axis, payload_key in (
+        (getattr(location, "x_axis", None), "x"),
+        (getattr(location, "y_axis", None), "y"),
+        (getattr(location, "z_axis", None), "z"),
+    ):
         direction = _vector_payload(getattr(axis, "direction", None))
         if direction is not None:
             axes[payload_key] = direction
@@ -377,17 +391,14 @@ def _location_payload(location: Any) -> dict[str, Any]:
 def _vector_payload(value: Any) -> list[float] | None:
     if value is None:
         return None
-    components: list[Any] = []
-    for attr in ("X", "Y", "Z"):
-        if hasattr(value, attr):
-            components.append(getattr(value, attr))
-    if len(components) != 3:
-        for attr in ("x", "y", "z"):
-            if hasattr(value, attr):
-                components.append(getattr(value, attr))
-        if len(components) > 3:
-            components = components[-3:]
-    if len(components) != 3:
+    try:
+        components: list[Any] = [value.X, value.Y, value.Z]
+    except AttributeError:
+        try:
+            components = [value.x, value.y, value.z]
+        except AttributeError:
+            components = []
+    if not components:
         try:
             components = list(value)
         except TypeError:

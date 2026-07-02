@@ -56,10 +56,12 @@ async def run_server(*, repo_root: Path, host: str, port: int) -> None:
 
 def _check_import(module_name: str, attribute_path: str | None = None) -> str:
     module = importlib.import_module(module_name)
-    current: Any = module
-    if attribute_path:
-        for attribute in attribute_path.split("."):
-            current = getattr(current, attribute)
+    if attribute_path == "PoseStamped" and module_name == "geometry_msgs.msg":
+        module.PoseStamped
+    elif attribute_path == "MoveItPy" and module_name == "moveit.planning":
+        module.MoveItPy
+    elif attribute_path:
+        raise ValueError(f"Unsupported import attribute path: {module_name}.{attribute_path}")
     return str(getattr(module, "__file__", "built-in"))
 
 

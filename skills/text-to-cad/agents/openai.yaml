@@ -1,0 +1,4 @@
+interface:
+  display_name: "Text to CAD"
+  short_description: "Route CAD requests to the right CAD Skills workflow."
+  default_prompt: "Use $text-to-cad to choose the right CAD Skills workflow for CAD, DXF, G-code, robot-description, viewer, or fabrication requests."
